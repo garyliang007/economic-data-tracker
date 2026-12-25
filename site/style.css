@@ -43,6 +43,9 @@ td small{display:block;color:var(--soft);font-size:13px;font-weight:400}
 .up{color:var(--up)}.down{color:var(--down)}
 .spark{display:block;width:96px;height:28px;margin-left:auto}
 .matrix td{font-size:18px;font-weight:600}
+/* stocks */
+.quotes{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:24px}
+.tradingview-widget-container iframe{color-scheme:light}
 /* one series */
 .head{padding-top:28px}.head p{margin:6px 0 0;max-width:68ch}
 .now{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 44px;margin:20px 0}
@@ -61,7 +64,7 @@ details{margin-top:24px}summary{cursor:pointer;font-weight:600;padding:10px 0}
 .long{max-height:420px;overflow:auto;max-width:460px}
 footer{margin-top:56px;padding-block:28px;background:light-dark(#0d0d0d,#000);color:#e9e2df;font-size:14px}
 footer p{max-width:90ch;margin:0 0 10px}footer a:hover{color:var(--hot)}
-@media(max-width:1080px){header{grid-template-columns:1fr minmax(0,230px)}nav{grid-row:2;grid-column:1/-1}}
+@media(max-width:1340px){header{grid-template-columns:1fr minmax(0,230px)}nav{grid-row:2;grid-column:1/-1}}
 @media(max-width:760px){.two{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:600px){
  .brand{font-size:21px;white-space:normal}table{font-size:14px}th,td{padding:9px 7px}

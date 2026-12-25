@@ -1,10 +1,10 @@
 {
 const $ = (s, el = document) => el.querySelector(s), main = $('#main');
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt()};`);
-const COUNTRY = { us: 'United States', uk: 'United Kingdom', commodities: 'Commodities', eu: 'EU and euro area' };
+const COUNTRY = { us: 'United States', uk: 'United Kingdom', cn: 'China', commodities: 'Commodities', eu: 'EU and euro area' };
 const MON = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ');
 const FREQ = { D: 'Daily', W: 'Weekly', M: 'Monthly', Q: 'Quarterly' };
-const SOURCE = { fred: 'FRED', worldbank: 'World Bank', eurostat: 'Eurostat', ecb: 'European Central Bank', ons: 'Office for National Statistics', boe: 'Bank of England' };
+const SOURCE = { fred: 'FRED', worldbank: 'World Bank', eurostat: 'Eurostat', ecb: 'European Central Bank', ons: 'Office for National Statistics', boe: 'Bank of England', nbs: 'National Bureau of Statistics of China' };
 let all = [], by = {}, redraw = [];
 
 /* ---- numbers and dates ---- */
@@ -121,13 +121,13 @@ async function drawHero() {
   if (hero === id && root.isConnected) { redraw = []; chart($('.plot', root), [{ s, pts, color: 'var(--hot)' }], { solid: true, zone: root }); }
 }
 const KEY = [['gdp-qoq', 'GDP growth, latest quarter'], ['cpi', 'Inflation'], ['core-cpi', 'Core inflation'], ['unemp', 'Unemployment'], ['policy', 'Central bank rate'], ['10y', '10-year government yield'], ['debt', 'Government debt to GDP']];
-const PLACES = [['us', 'US'], ['ea', 'Euro area'], ['uk', 'UK'], ['de', 'Germany'], ['fr', 'France'], ['it', 'Italy'], ['es', 'Spain']];
+const PLACES = [['us', 'US'], ['ea', 'Euro area'], ['uk', 'UK'], ['de', 'Germany'], ['fr', 'France'], ['it', 'Italy'], ['es', 'Spain'], ['cn', 'China']];
 const pages = {
   home() {
     const newest = r => all.filter(s => s.freq === 'M' && (r === 'ea' ? s.id.startsWith('ea-') : s.region === r) && s.region !== 'commodities').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
-    const comm = all.filter(s => s.region === 'commodities' && s.m1 != null).sort((a, b) => Math.abs(b.m1) - Math.abs(a.m1)).slice(0, 8), news = ['us', 'ea', 'uk'].flatMap(newest);
+    const comm = all.filter(s => s.region === 'commodities' && s.m1 != null).sort((a, b) => Math.abs(b.m1) - Math.abs(a.m1)).slice(0, 8), news = ['us', 'ea', 'uk', 'cn'].flatMap(newest);
     main.innerHTML = `<div class="hero"><div class="plot"></div><div class="text band"><div class="row">${HERO.filter(h => by[h[0]]).map(h => `<button value="${h[0]}">${h[1]}</button>`).join('')}</div><h1></h1><p class="soft"></p></div></div>
-    <section class="band"><h2>Major economies side by side</h2>${matrix(KEY, PLACES, (c, k) => k === 'policy' && /^(de|fr|it|es)$/.test(c) ? 'ea-policy' : `${c}-${k}`)}<p class="soft small">US GDP growth is an annualised quarterly rate; the others are not annualised. Germany, France, Italy and Spain share the ECB rate.</p></section>
+    <section class="band"><h2>Major economies side by side</h2>${matrix(KEY, PLACES, (c, k) => k === 'policy' && /^(de|fr|it|es)$/.test(c) ? 'ea-policy' : `${c}-${k}`)}<p class="soft small">US GDP growth is an annualised quarterly rate; the others are not annualised. Germany, France, Italy and Spain share the ECB rate. China\'s unemployment rate is urban only.</p></section>
     <div class="band two"><section><h2>Biggest commodity moves</h2>${table(comm, true)}<p><a href="#commodities">All commodities</a></p></section><section><h2>Newest monthly data</h2>${table(news, false, full)}</section></div>`;
     $('.hero').addEventListener('click', e => { if (e.target.value) { hero = e.target.value; drawHero(); } });
     return drawHero();
@@ -135,6 +135,8 @@ const pages = {
   commodities() { region('commodities', 'Commodities', 'US oil and fuel prices are daily spot prices. The rest are World Bank monthly averages.', true); },
   us() { region('us', 'United States', 'Growth, prices, jobs, interest rates, trade, housing and public finances.'); },
   uk() { region('uk', 'United Kingdom', 'Growth, prices, jobs, interest rates, trade and public finances.'); },
+  cn() { region('cn', 'China', 'Growth, prices, jobs, business surveys, money, trade and property, from the National Bureau of Statistics.'); },
+  stocks,
   eu() {
     const list = all.filter(s => s.region === 'eu'), cols = [['ea', 'Euro area'], ['eu27', 'EU27'], ['de', 'Germany'], ['fr', 'France'], ['it', 'Italy'], ['es', 'Spain']];
     const multi = list.filter(s => s.source === 'eurostat'), rest = list.filter(s => s.source !== 'eurostat');
@@ -176,7 +178,7 @@ async function series(id) {
 }
 
 /* ---- compare: up to four series; one panel per unit, never two scales on one chart ---- */
-const PRESETS = [['Inflation', ['us-cpi', 'ea-cpi', 'uk-cpi']], ['Central bank rates', ['us-policy', 'ea-policy', 'uk-policy']], ['Unemployment', ['us-unemp', 'ea-unemp', 'uk-unemp']], ['10-year yields', ['us-10y', 'de-10y', 'uk-10y']], ['Oil and gold', ['brent', 'gold']], ['Industrial metals', ['copper', 'aluminium', 'iron-ore', 'nickel']]];
+const PRESETS = [['Inflation', ['us-cpi', 'ea-cpi', 'uk-cpi', 'cn-cpi']], ['Central bank rates', ['us-policy', 'ea-policy', 'uk-policy']], ['Unemployment', ['us-unemp', 'ea-unemp', 'uk-unemp', 'cn-unemp']], ['10-year yields', ['us-10y', 'de-10y', 'uk-10y']], ['Oil and gold', ['brent', 'gold']], ['Industrial metals', ['copper', 'aluminium', 'iron-ore', 'nickel']]];
 let picked = PRESETS[0][1], span = 10;
 try { const o = JSON.parse(localStorage.getItem('compare')); if (Array.isArray(o)) picked = o.slice(0, 4); } catch {}
 const keep = () => { try { localStorage.setItem('compare', JSON.stringify(picked)); } catch {} };
@@ -214,13 +216,40 @@ async function compare() {
   return set();
 }
 
+/* ---- US stocks: TradingView's free widgets, because share prices may not be republished from other free sources ---- */
+const STOCKS = [
+  ['Technology', [['Apple', 'NASDAQ:AAPL'], ['Microsoft', 'NASDAQ:MSFT'], ['Nvidia', 'NASDAQ:NVDA'], ['Alphabet', 'NASDAQ:GOOGL'], ['Amazon', 'NASDAQ:AMZN'], ['Meta', 'NASDAQ:META'], ['Tesla', 'NASDAQ:TSLA'], ['Broadcom', 'NASDAQ:AVGO'], ['Anthropic', 'NASDAQ:ANT']]],
+  ['Banks', [['JPMorgan Chase', 'NYSE:JPM'], ['Goldman Sachs', 'NYSE:GS'], ['Morgan Stanley', 'NYSE:MS'], ['Bank of America', 'NYSE:BAC'], ['Citigroup', 'NYSE:C'], ['Wells Fargo', 'NYSE:WFC']]],
+  ['Industry', [['GE Aerospace', 'NYSE:GE']]]];
+const tradingView = 'https://www.tradingview.com/';
+const symbolPage = s => `${tradingView}symbols/${s.replace(':', '-')}/`;
+const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
+function widget(box, name, config, height, failed) {
+  const wrap = document.createElement('div'), inner = document.createElement('div'), by = document.createElement('div'), js = document.createElement('script');
+  wrap.className = 'tradingview-widget-container'; wrap.style.height = height + 'px';
+  inner.className = 'tradingview-widget-container__widget'; inner.style.height = height - 32 + 'px';
+  by.className = 'tradingview-widget-copyright small';
+  by.innerHTML = `<a href="${tradingView}" rel="noopener nofollow" target="_blank">Track all markets on TradingView</a>`;
+  js.src = `https://s3.tradingview.com/external-embedding/embed-widget-${name}.js`; js.async = true; js.onerror = failed;
+  js.textContent = JSON.stringify({ width: '100%', height: height - 32, locale: 'en', colorTheme: dark() ? 'dark' : 'light', isTransparent: true, ...config });
+  wrap.append(inner, by, js); box.append(wrap);
+}
+function stocks() {
+  const list = STOCKS.flatMap(g => g[1]);
+  main.innerHTML = head('US stocks', 'Large technology companies, the major banks and GE. Quotes come from TradingView and are delayed. Anthropic has traded only since November 2026, so its longer periods are short.') +
+    '<div class="band quotes"><div id="chart"></div><div id="table"></div></div>';
+  const failed = () => { const box = $('.quotes'); if (box) box.innerHTML = `<p>Stock quotes cannot load here. They need a page that can reach TradingView. These links open each quote there:</p>${STOCKS.map(([g, l]) => `<div><h3>${g}</h3><p>${l.map(([n, s]) => `<a href="${symbolPage(s)}">${esc(n)}</a>`).join(', ')}</p></div>`).join('')}`; };
+  widget($('#chart'), 'symbol-overview', { symbols: list.map(([n, s]) => [n, s + '|12M']), chartOnly: false, chartType: 'area', scaleMode: 'Percentage', changeMode: 'price-and-percent', dateRanges: ['1m|1D', '3m|1D', '12m|1D', '60m|1W', 'all|1M'], lineColor: '#ff4a1c', topColor: 'rgba(255,74,28,.35)', bottomColor: 'rgba(255,74,28,0)', lineWidth: 2, hideDateRanges: false, hideMarketStatus: false, hideSymbolLogo: false }, 540, failed);
+  widget($('#table'), 'market-quotes', { showSymbolLogo: true, symbolsGroups: STOCKS.map(([name, l]) => ({ name, symbols: l.map(([n, s]) => ({ name: s, displayName: n })) })) }, 860, failed);
+}
+
 /* ---- start ---- */
 async function route(first) {
   const h = location.hash.slice(1) || 'home', known = pages[h] || by[h];
   redraw = [];
   const sec = pages[h] ? h : by[h]?.region || 'home';
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + sec ? (a.setAttribute('aria-current', 'page'), a.parentNode.scrollTo({ left: a.offsetLeft - a.parentNode.offsetLeft - 40 })) : a.removeAttribute('aria-current'));
-  document.title = (by[h] ? full(by[h]) : pages[h] && h !== 'home' ? { compare: 'Compare' }[h] || COUNTRY[h] : '') ? `${by[h] ? full(by[h]) : COUNTRY[h] || 'Compare'} | Economic data tracker` : 'Economic data tracker';
+  document.title = (by[h] ? full(by[h]) : pages[h] && h !== 'home' ? { compare: 'Compare', stocks: 'US stocks' }[h] || COUNTRY[h] : '') ? `${by[h] ? full(by[h]) : COUNTRY[h] || { stocks: 'US stocks' }[h] || 'Compare'} | Economic data tracker` : 'Economic data tracker';
   try { await (by[h] ? series(h) : (pages[h] || pages.home)()); }
   catch (e) { console.error(e); main.insertAdjacentHTML('afterbegin', '<p class="band wait">The history for this page did not load. Reload to try again.</p>'); }
   if (first !== true) { scrollTo(0, 0); main.focus({ preventScroll: true }); }

@@ -2,7 +2,7 @@
 
 Fields: id, name, region, group, source, code, unit, freq, plus
   calc  how the published numbers become the shown ones:
-        None | 'yoy' | 'mom' | 'diff' | a number to multiply by
+        None | 'yoy' | 'mom' | 'diff' | 'less100' (index, last year = 100) | a number to multiply by
   dec   decimals shown
   kind  'price' marks market prices, whose moves are shown in percent
 """
@@ -183,5 +183,39 @@ uk("gbpeur", "Pound in euros", "Trade and currency", "XUDLERS", "EUR", "D", None
 uk("trade", "Trade balance", "Trade and currency", "economy/nationalaccounts/balanceofpayments/timeseries/ikbj/mret", "GBP bn", "M", 0.001)
 uk("debt", "Public debt to GDP", "Government", "economy/governmentpublicsectorandtaxes/publicsectorfinance/timeseries/hf6x/pusf", "% of GDP", "M")
 uk("borrowing", "Public sector balance", "Government", "economy/governmentpublicsectorandtaxes/publicsectorfinance/timeseries/j5ii/pusf", "GBP bn", "M", 0.001, note="Negative figures are net borrowing.")
+
+
+# ---------- China ----------
+# code: "MM" or "SS" (monthly, quarterly), then catalogue/indicator pairs. A series that the
+# statistics bureau splits over several catalogues when it rebases lists them all, newest first.
+def cn(id, name, group, code, unit, freq="M", calc=None, dec=1, note="", source="nbs", kind=None):
+    add("cn-" + id, name, "cn", group, source, code, unit, freq, calc, dec, kind, note)
+
+
+cn("gdp-qoq", "GDP growth, quarterly", "Growth", "SS 2b0aa179980e41b8b636037ebae01d91/88bcaf76058e49b08a45b14a204b2d3d", "%", "Q")
+cn("gdp-yoy", "GDP growth, annual", "Growth", "SS f9b694c9b79e4ce5958bc88c6410fa67/170e7f00f8c24ede863c0526b42ae81f", "%", "Q", "less100")
+cn("gdp", "GDP, current prices", "Growth", "SS 28d936104e304aa191e338eb82b6dc09/d22612f09aeb4241bc557ef0ac61b3ba", "CNY bn", "Q", 0.1, 0)
+cn("indpro", "Industrial production, annual", "Growth", "MM 3f2e14f0542348ed9fe02476eca3450b/ef1b1765960d45a29b4d7c4ca91be916", "%")
+cn("services", "Services production, annual", "Growth", "MM 2eb7c0ebd79a4225887d5ea68c7aed4c/3fc5439f03ec46a5a76e8032036e8c17", "%")
+cn("retail", "Retail sales, annual", "Growth", "MM d0cb882c7f27443ab6b3ef9421901961/aaac57d54d2e465d91bc9f3ea1a8618e", "%")
+cn("investment", "Fixed asset investment, year to date", "Growth", "MM 6158d027f4804bfd9b19e36ce4cb5eda/b46ed23ca0864f1fbda88c2d0eb62ffe 8f28f720ba374e61adba29e79829c31d/0e2c3b6e8f964bd68cce2d4899355124", "%", note="Growth since January over the same months a year earlier.")
+cn("cpi", "Inflation rate (CPI), annual", "Prices", "MM 5c7452825c7c4dcba391db5ca7f335c5/53180dfb9c14411ba4b762307c85920c 809d2522b0fe4be89142650341b19083/4ae9047687934a6390984c21d6ddab96 9d4eec43537742a7ab5d63db97fa2f51/e5c318ffdbbc4d38898e52b52267eb25 954cfd7597e34b919ec71caf6aeead51/4c1065dd4e984b25a21190c843551697", "%", calc="less100")
+cn("core-cpi", "Core inflation (CPI), annual", "Prices", "MM 5c7452825c7c4dcba391db5ca7f335c5/71be3d43d2fb44188199840272463ae0 809d2522b0fe4be89142650341b19083/c2050e97c49a4763a6d0f0f38bf0b4ed", "%", calc="less100", note="Excludes food and energy.")
+cn("cpi-mom", "Inflation rate (CPI), monthly", "Prices", "MM b4fad2cf9e0e4af7815b7e9e2e95c5c7/f3904a1f5a384d54a3944ec6e2df3d1c e6664817f0cd427783cd397770695634/e437d965279d41ceb9ace591b62f6ffc 42132fae9f2244818f0480b4c422615c/0dc091b5194c46afaf10369d5c55676a", "%", calc="less100")
+cn("ppi", "Producer prices, annual", "Prices", "MM 60e8b361f11c4a878c652a6487a25561/150633e52b9a470a9a9fd1b296dd6c5b", "%", calc="less100")
+cn("unemp", "Surveyed urban unemployment rate", "Labour", "MM ee3b7046b390415b9b7745e3d16f6052/3888eac6062945a79c8a27e5f13d4953", "%")
+cn("youth", "Unemployment rate, ages 16 to 24", "Labour", "MM ee3b7046b390415b9b7745e3d16f6052/bd6da1abb26046c2acb38aa701d90e86", "%", note="Urban, excluding students.")
+cn("pmi", "Manufacturing PMI", "Business surveys", "MM 93ffbb1aa85740d3aa2618371508b606/a09aa989bdcf4cffa2021795722eb916", "index", note="Above 50 means expansion.")
+cn("pmi-services", "Non-manufacturing PMI", "Business surveys", "MM 7a64a6e25aec4a8e9dde044ecd9e2cce/88a150208f6e4a1db8babe41ae700f66", "index", note="Above 50 means expansion.")
+cn("pmi-all", "Composite PMI output", "Business surveys", "MM 455378e1c3264a32875768a35ba5de76/55cdc89fa122446aa263912bdf14a540", "index", note="Above 50 means expansion.")
+cn("m2", "Money supply (M2), annual", "Rates and money", "MM 82130c6621a745cda3d64b090e733383/e03f2232631f41cd9d754a7d7feb4a81", "%")
+cn("m1", "Money supply (M1), annual", "Rates and money", "MM 82130c6621a745cda3d64b090e733383/640401d3351b4b868dea28f89f410a54", "%")
+cn("interbank", "3-month interbank rate", "Rates and money", "IR3TIB01CNM156N", "%", dec=2, source="fred", note="OECD monthly average.")
+cn("trade", "Trade balance", "Trade and currency", "MM 7e11b47c828d4e4e925f1c5a98305558/0123bdd4e85348f28efc74685a4a40e5", "USD bn", calc=1e-6)
+cn("exports", "Exports, annual change", "Trade and currency", "MM 7e11b47c828d4e4e925f1c5a98305558/788f44b0f310403fbd308b77d6f83890", "%", note="In US dollars.")
+cn("imports", "Imports, annual change", "Trade and currency", "MM 7e11b47c828d4e4e925f1c5a98305558/cc1ac699bc4f4cd7aa5c2b7a1e643259", "%", note="In US dollars.")
+cn("usdcny", "US dollar in yuan", "Trade and currency", "DEXCHUS", "CNY", "D", dec=4, source="fred", kind="price")
+cn("property", "Property investment, year to date", "Property", "MM 9206137ccf03460daa74b7799e0f3c31/205e08cba8c2409980db58c98da91b6f", "%", note="Growth since January over the same months a year earlier.")
+cn("home-sales", "New home and commercial floor space sold, year to date", "Property", "MM 0ae633cdb85f4a8397650831b2b27e50/50a37fbef1d04be68f15d82b711783bf", "%", note="Growth since January over the same months a year earlier.")
 
 SERIES = S

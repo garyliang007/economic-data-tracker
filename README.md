@@ -1,6 +1,6 @@
 # Economic data tracker
 
-Commodity prices and US, EU/euro area and UK statistics from official sources, as a static website.
+Commodity prices and US, EU/euro area, UK and China statistics from official sources, as a static website.
 
 - `pipeline/catalog.py`: the list of series. Add a line to add an indicator.
 - `pipeline/sources.py`: one download function per publisher. No API keys are needed.
@@ -21,6 +21,9 @@ Then open http://localhost:8000. If a source is down, its series keep their last
 In the repository settings, under Pages, set the source to "GitHub Actions", then run the workflow once.
 
 ## Terms
+
+The US stocks page uses TradingView's free widgets, whose attribution link must stay. They load in the
+reader's browser; no share prices are stored here.
 
 University of Michigan sentiment and Freddie Mac mortgage rates are copyrighted by their owners and
 come through FRED. Check the owners' terms before using the site commercially.

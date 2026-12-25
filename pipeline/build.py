@@ -16,7 +16,7 @@ from catalog import SERIES
 from sources import FETCH, link
 
 OUT = Path(__file__).resolve().parent.parent / "site" / "data"
-REGIONS = ("commodities", "us", "eu", "uk")
+REGIONS = ("commodities", "us", "eu", "uk", "cn")
 
 
 def back(d, months):
@@ -30,6 +30,8 @@ def calc(raw, how, freq):
         return raw
     if isinstance(how, float):
         return {d: v * how for d, v in raw.items()}
+    if how == "less100":
+        return {d: v - 100 for d, v in raw.items()}
     step = 12 if how == "yoy" else {"M": 1, "Q": 3}[freq]
     out = {}
     for d, v in raw.items():

@@ -14,15 +14,16 @@ from functools import lru_cache
 UA = "Mozilla/5.0 (compatible; economic-data-tracker/1.0)"
 MONTHS = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
 _locks = {h: threading.Semaphore(n) for h, n in
-          {"fred.stlouisfed.org": 3, "www.ons.gov.uk": 2, "ec.europa.eu": 4}.items()}
+          {"fred.stlouisfed.org": 3, "www.ons.gov.uk": 2, "ec.europa.eu": 4, "data.stats.gov.cn": 2}.items()}
 
 
-def get(url, tries=4):
+def get(url, tries=4, body=None):
     lock = _locks.get(urllib.parse.urlsplit(url).hostname) or threading.Semaphore(4)
     for i in range(tries):
         try:
             with lock:
-                req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept": "*/*"})
+                req = urllib.request.Request(url, data=body,
+                                             headers={"User-Agent": UA, "Accept": "*/*", "Content-Type": "application/json"})
                 with urllib.request.urlopen(req, timeout=60) as r:
                     return r.read()
         except urllib.error.HTTPError as e:
@@ -152,7 +153,33 @@ def boe(code):
             if len(r) > 1 and (v := num(r[1])) is not None}
 
 
-FETCH = dict(fred=fred, worldbank=worldbank, eurostat=eurostat, ecb=ecb, ons=ons, boe=boe)
+def nbs(code):
+    """National Bureau of Statistics of China. It renamed this endpoint in 2026 and may again."""
+    freq, *parts = code.split()
+    root = {"MM": "fc982599aa684be7969d7b90b1bd0e84", "SS": "a94b8b7365a94874968cabbe392cf679"}[freq]
+    out = {}
+    for part in reversed(parts):  # oldest first, so the newest catalogue wins an overlap
+        cid, indicator = part.split("/")
+        body = dict(cid=cid, indicatorIds=[indicator], daCatalogId="", showType="1", rootId=root,
+                    das=[dict(text="全国", value="000000000000")],
+                    dts=[f"198001{freq}-{date.today().year}{'12' if freq == 'MM' else '04'}{freq}"])
+        j = json.loads(get("https://data.stats.gov.cn/dg/website/publicrelease/web/external/stream/esData",
+                           body=json.dumps(body).encode()))
+        if j.get("state") != 20000:
+            raise ValueError(f"NBS: {j.get('message')}")
+        found = {}
+        for block in j["data"]:
+            y, n = block["code"][:4], int(block["code"][4:6])
+            v = num(block["values"][0]["value"]) if block["values"] else None
+            if v is not None:
+                found[f"{y}-{n if freq == 'MM' else n * 3 - 2:02d}-01"] = v
+        if not found:
+            raise ValueError(f"NBS returned nothing for {part}")
+        out |= found
+    return out
+
+
+FETCH = dict(fred=fred, worldbank=worldbank, eurostat=eurostat, ecb=ecb, ons=ons, boe=boe, nbs=nbs)
 
 
 def link(source, code):
@@ -163,5 +190,6 @@ def link(source, code):
         "eurostat": f"https://ec.europa.eu/eurostat/databrowser/view/{code.split('?')[0]}/default/table",
         "ecb": f"https://data.ecb.europa.eu/data/datasets/{code.split('/')[0]}/{code.replace('/', '.')}",
         "ons": f"https://www.ons.gov.uk/{code.split('|')[0]}",
+        "nbs": "https://data.stats.gov.cn/english/",
         "boe": f"https://www.bankofengland.co.uk/boeapps/database/fromshowcolumns.asp?SeriesCodes={code}&UsingCodes=Y&VPD=Y&CSVF=TN&Datefrom=01/Jan/2020&Dateto=now",
     }[source]
