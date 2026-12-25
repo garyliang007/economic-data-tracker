@@ -125,6 +125,15 @@ const RANK = 'policy gdp-qoq gdp-yoy cpi core-cpi core-pce pce payrolls unemp wa
 const tail = s => s.id.slice(s.id.indexOf('-') + 1);
 const BUTTON = s => LEADS[s.id].replace(/^The top of the Fed's target range$/, 'Fed rate').replace(/^The ECB deposit rate$/, 'ECB rate').replace('Annualised ', '').replace("China's", 'China').replace('manufacturing ', '');
 const releases = list => `<table><thead><tr><th>Published</th><th class="name">Indicator</th><th>Latest</th><th>Previous</th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="day">${i && list[i - 1].published === s.published ? '' : when(s.published, 'D').slice(0, -5)}</td><td class="name">${link(s, full(s))}<small>${/policy/.test(s.id) ? 'rate change' : when(s.date, s.freq)}${unit(s) ? ', ' + esc(unit(s)) : ''}</small></td><td><b>${val(s)}</b></td><td>${val(s, s.prev)}</td></tr>`).join('')}</tbody></table>`;
+/* Commodities by the same rule as shares. World Bank prices are monthly averages, so only the month applies to them. */
+const LIMIT = { d1: 3, w1: 6, m1: 10 };
+function commodityMoves() {
+  const hit = (s, k) => s[k] != null && Math.abs(s[k]) >= LIMIT[k], size = s => Math.max(...Object.keys(LIMIT).map(k => hit(s, k) ? Math.abs(s[k]) / LIMIT[k] : 0));
+  const list = all.filter(s => s.region === 'commodities' && size(s)).sort((a, b) => size(b) - size(a));
+  const cell = (s, k) => `<td>${s[k] == null ? '–' : hit(s, k) ? `<b>${pct(s[k])}</b>` : `<span class="soft">${s[k] > 0 ? '+' : s[k] < 0 ? '−' : ''}${fix(Math.abs(s[k]), 1)}%</span>`}</td>`;
+  return (list.length ? `<table><thead><tr><th class="name">Commodity</th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>${list.map(s => `<tr><td class="name">${link(s)}<small>${when(s.date, s.freq)}${s.freq === 'M' ? ' average' : ''}, ${val(s)} ${esc(unit(s))}</small></td>${cell(s, 'd1')}${cell(s, 'w1')}${cell(s, 'm1')}</tr>`).join('')}</tbody></table>` : '<p>No commodity moved that much.</p>') +
+    '<p class="soft small">Prices that moved at least 3% in a day, 6% in a week or 10% in a month, up or down, to the date shown. The moves that meet the rule are in bold. Metals, crops and other monthly averages are compared with the month before. <a href="#commodities">All commodities</a></p>';
+}
 /* Flagged shares from pipeline/moves.py; TradingView's table of every share until that has run. */
 function shareMoves(box) {
   const m = MOVES, cell = (x, k) => `<td>${x[k] == null ? '–' : x.hit.includes(k) ? `<b>${pct(x[k])}</b>` : `<span class="soft">${x[k] > 0 ? '+' : ''}${fix(x[k], 1)}%</span>`}</td>`;
@@ -136,18 +145,15 @@ const KEY = [['gdp-qoq', 'GDP growth, latest quarter'], ['cpi', 'Inflation'], ['
 const PLACES = [['us', 'US'], ['ea', 'Euro area'], ['uk', 'UK'], ['de', 'Germany'], ['fr', 'France'], ['it', 'Italy'], ['es', 'Spain'], ['cn', 'China']];
 const pages = {
   home() {
-    const comm = all.filter(s => s.region === 'commodities' && s.m1 != null).sort((a, b) => Math.abs(b.m1) - Math.abs(a.m1)).slice(0, 8);
     const newest = (a, b) => b.published.localeCompare(a.published), leads = all.filter(s => LEADS[s.id] && s.published).sort(newest).slice(0, 5);
-    const commodities = `<h2>Biggest commodity moves</h2>${table(comm, true)}<p><a href="#commodities">All commodities</a></p>`;
     if (!leads.some(s => s.id === hero)) hero = leads[0].id;
     const seen = {}, news = all.filter(s => s.published && RANK.includes(tail(s)) && !/^(de|fr|it|es|eu27)-/.test(s.id))
       .sort((a, b) => newest(a, b) || RANK.indexOf(tail(a)) - RANK.indexOf(tail(b)))
       .filter(s => { const k = s.id.split('-')[0] + s.published; return (seen[k] = (seen[k] || 0) + 1) <= 4; }).slice(0, 12);
     main.innerHTML = `<div class="hero"><div class="plot"></div><div class="text band"><div class="row">${leads.map(s => `<button value="${s.id}">${esc(BUTTON(s))}</button>`).join('')}</div><h1></h1><p class="soft"></p></div></div>
-    <div class="band two"><section><h2>Latest releases</h2>${releases(news)}</section><section id="moves"><h2>${MOVES.asOf ? 'Unusual share price moves' : 'US share prices'}</h2></section></div>
-    <section class="band"><h2>Major economies side by side</h2>${matrix(KEY, PLACES, (c, k) => k === 'policy' && /^(de|fr|it|es)$/.test(c) ? 'ea-policy' : `${c}-${k}`)}<p class="soft small">US GDP growth is an annualised quarterly rate; the others are not annualised. Germany, France, Italy and Spain share the ECB rate. China's unemployment rate is urban only.</p></section>
-    ${MOVES.asOf ? '' : `<section class="band">${commodities}</section>`}`;
-    if (MOVES.asOf) $('#moves').insertAdjacentHTML('beforeend', `<div class="after">${commodities}</div>`);
+    <div class="band two"><section><h2>Latest releases</h2>${releases(news)}</section><div>${MOVES.asOf ? '<section id="moves"><h2>Unusual share price moves</h2></section>' : ''}<section><h2>Unusual commodity moves</h2>${commodityMoves()}</section></div></div>
+    ${MOVES.asOf ? '' : '<section class="band" id="moves"><h2>US share prices</h2></section>'}
+    <section class="band"><h2>Major economies side by side</h2>${matrix(KEY, PLACES, (c, k) => k === 'policy' && /^(de|fr|it|es)$/.test(c) ? 'ea-policy' : `${c}-${k}`)}<p class="soft small">US GDP growth is an annualised quarterly rate; the others are not annualised. Germany, France, Italy and Spain share the ECB rate. China's unemployment rate is urban only.</p></section>`;
     $('.hero').addEventListener('click', e => { if (e.target.value) { hero = e.target.value; drawHero(); } });
     shareMoves($('#moves'));
     return drawHero();

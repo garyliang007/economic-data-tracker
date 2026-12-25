@@ -54,6 +54,10 @@ def near(points, target):
     return next((v for d, v in reversed(points) if d <= target), None)
 
 
+def pct(v, base):
+    return round((v / base - 1) * 100, 2) if base and base > 0 and v > 0 else None
+
+
 def summarise(s, pts):
     d, v = pts[-1]
     prev = pts[-2] if len(pts) > 1 else (None, None)
@@ -72,7 +76,10 @@ def summarise(s, pts):
     if s["kind"] == "price":
         for key, months in (("m1", 1), ("y1", 12)):
             base = near(pts, back(d, months))
-            rec[key] = round((v / base - 1) * 100, 2) if base and base > 0 and v > 0 else None
+            rec[key] = pct(v, base)
+        if s["freq"] == "D":
+            rec["d1"] = pct(v, prev[1])
+            rec["w1"] = pct(v, near(pts, (date.fromisoformat(d) - timedelta(days=7)).isoformat()))
     return rec
 
 
