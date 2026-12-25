@@ -137,9 +137,9 @@ function commodityMoves() {
 /* Flagged shares from pipeline/moves.py; TradingView's table of every share until that has run. */
 function shareMoves(box) {
   const m = MOVES, cell = (x, k) => `<td>${x[k] == null ? '–' : x.hit.includes(k) ? `<b>${pct(x[k])}</b>` : `<span class="soft">${x[k] > 0 ? '+' : ''}${fix(x[k], 1)}%</span>`}</td>`;
-  if (!m.asOf) return widget(box, 'market-quotes', { showSymbolLogo: true, symbolsGroups: quoteGroups() }, 860, () => { box.innerHTML = `<h2>US share prices</h2><p>Quotes cannot load here. These links open them on TradingView:</p>${stockLinks()}`; });
+  if (!m.asOf) return widget(box, 'market-quotes', { showSymbolLogo: true, symbolsGroups: quoteGroups(STOCKS) }, 860, () => { box.innerHTML = `<h2>Share prices</h2><p>Quotes cannot load here. These links open them on TradingView:</p>${stockLinks(STOCKS)}`; });
   $('h2', box).insertAdjacentHTML('afterend', (m.moves.length ? `<table><thead><tr><th class="name">Share</th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>${m.moves.map(x => `<tr><td class="name"><a href="${symbolPage(x.symbol)}">${esc(x.name)}</a></td>${cell(x, 'day')}${cell(x, 'week')}${cell(x, 'month')}</tr>`).join('')}</tbody></table>` : `<p>None of the ${m.count} shares followed here moved that much.</p>`) +
-    `<p class="soft small">Shares that moved at least ${m.limits.day}% in a day, ${m.limits.week}% in a week or ${m.limits.month}% in a month, up or down, at the close on ${when(m.asOf, 'D')}. The moves that meet the rule are in bold. ${m.missed.length ? `No figures for ${esc(m.missed.join(', '))}. ` : ''}Prices: Alpha Vantage. <a href="#stocks">All ${m.count + m.missed.length} shares</a></p>`);
+    `<p class="soft small">Shares that moved at least ${m.limits.day}% in a day, ${m.limits.week}% in a week or ${m.limits.month}% in a month, up or down, at the close on ${when(m.asOf, 'D')}. The moves that meet the rule are in bold. ${m.missed.length ? `No figures for ${esc(m.missed.join(', '))}. ` : ''}Prices: Alpha Vantage. EU and UK shares are not checked. <a href="#stocks">All stocks</a></p>`);
 }
 const KEY = [['gdp-qoq', 'GDP growth, latest quarter'], ['cpi', 'Inflation'], ['core-cpi', 'Core inflation'], ['unemp', 'Unemployment'], ['policy', 'Central bank rate'], ['10y', '10-year government yield'], ['debt', 'Government debt to GDP']];
 const PLACES = [['us', 'US'], ['ea', 'Euro area'], ['uk', 'UK'], ['de', 'Germany'], ['fr', 'France'], ['it', 'Italy'], ['es', 'Spain'], ['cn', 'China']];
@@ -151,8 +151,8 @@ const pages = {
       .sort((a, b) => newest(a, b) || RANK.indexOf(tail(a)) - RANK.indexOf(tail(b)))
       .filter(s => { const k = s.id.split('-')[0] + s.published; return (seen[k] = (seen[k] || 0) + 1) <= 4; }).slice(0, 12);
     main.innerHTML = `<div class="hero"><div class="plot"></div><div class="text band"><div class="row">${leads.map(s => `<button value="${s.id}">${esc(BUTTON(s))}</button>`).join('')}</div><h1></h1><p class="soft"></p></div></div>
-    <div class="band two"><section><h2>Latest releases</h2>${releases(news)}</section><div>${MOVES.asOf ? '<section id="moves"><h2>Unusual share price moves</h2></section>' : ''}<section><h2>Unusual commodity moves</h2>${commodityMoves()}</section></div></div>
-    ${MOVES.asOf ? '' : '<section class="band" id="moves"><h2>US share prices</h2></section>'}
+    <div class="band two"><section><h2>Latest releases</h2>${releases(news)}</section><div>${MOVES.asOf ? '<section id="moves"><h2>Unusual US share price moves</h2></section>' : ''}<section><h2>Unusual commodity moves</h2>${commodityMoves()}</section></div></div>
+    ${MOVES.asOf ? '' : '<section class="band" id="moves"><h2>Share prices</h2></section>'}
     <section class="band"><h2>Major economies side by side</h2>${matrix(KEY, PLACES, (c, k) => k === 'policy' && /^(de|fr|it|es)$/.test(c) ? 'ea-policy' : `${c}-${k}`)}<p class="soft small">US GDP growth is an annualised quarterly rate; the others are not annualised. Germany, France, Italy and Spain share the ECB rate. China's unemployment rate is urban only.</p></section>`;
     $('.hero').addEventListener('click', e => { if (e.target.value) { hero = e.target.value; drawHero(); } });
     shareMoves($('#moves'));
@@ -242,7 +242,7 @@ async function compare() {
   return set();
 }
 
-/* ---- US stocks: TradingView's free widgets, because share prices may not be republished from other free sources ---- */
+/* ---- Stocks: TradingView's free widgets, because share prices may not be republished from other free sources ---- */
 let STOCKS = [], MOVES = {};
 const tradingView = 'https://www.tradingview.com/';
 const symbolPage = s => `${tradingView}symbols/${s.replace(':', '-')}/`;
@@ -257,15 +257,28 @@ function widget(box, name, config, height, failed) {
   js.textContent = JSON.stringify({ width: '100%', height: height - 32, locale: 'en', colorTheme: dark() ? 'dark' : 'light', isTransparent: true, ...config });
   wrap.append(inner, by, js); box.append(wrap);
 }
-const stockLinks = () => STOCKS.map(g => `<div><h3>${esc(g.group)}</h3><p>${g.stocks.map(s => `<a href="${symbolPage(s.symbol)}">${esc(s.name)}</a>`).join(', ')}</p></div>`).join('');
-const quoteGroups = () => STOCKS.map(g => ({ name: g.group, symbols: g.stocks.map(s => ({ name: s.symbol, displayName: s.name })) }));
+const stockLinks = groups => groups.map(g => `<div><h3>${esc(g.group)}</h3><p>${g.stocks.map(s => `<a href="${symbolPage(s.symbol)}">${esc(s.name)}</a>`).join(', ')}</p></div>`).join('');
+const quoteGroups = groups => groups.map(g => ({ name: g.group, symbols: g.stocks.map(s => ({ name: s.symbol, displayName: s.name })) }));
+const MARKETS = {
+  us: ['United States', 'Large technology companies, the major banks and industrial companies, in US dollars. Anthropic has traded only since November 2026, so its longer periods are short.'],
+  eu: ['European Union', 'Prices from each company\'s home exchange, in euros. Novo Nordisk is in Danish kroner.'],
+  uk: ['United Kingdom', 'Prices in pence from Turquoise, a second London trading venue, because the London Stock Exchange\\'s own quotes are not in the free service used here. They can differ slightly from the main exchange.'],
+};
+let market = 'us';
 function stocks() {
-  const list = STOCKS.flatMap(g => g.stocks);
-  main.innerHTML = head('US stocks', 'Large technology companies, the major banks and GE. Quotes come from TradingView and are delayed. Anthropic has traded only since November 2026, so its longer periods are short.') +
-    '<div class="band quotes"><div id="chart"></div><div id="table"></div></div>';
-  const failed = () => { const box = $('.quotes'); if (box) box.innerHTML = `<p>Stock quotes cannot load here. They need a page that can reach TradingView. These links open each quote there:</p>${stockLinks()}`; };
-  widget($('#chart'), 'symbol-overview', { symbols: list.map(s => [s.name, s.symbol + '|12M']), chartOnly: false, chartType: 'area', scaleMode: 'Percentage', changeMode: 'price-and-percent', dateRanges: ['1m|1D', '3m|1D', '12m|1D', '60m|1W', 'all|1M'], lineColor: '#ff4a1c', topColor: 'rgba(255,74,28,.35)', bottomColor: 'rgba(255,74,28,0)', lineWidth: 2, hideDateRanges: false, hideMarketStatus: false, hideSymbolLogo: false }, 540, failed);
-  widget($('#table'), 'market-quotes', { showSymbolLogo: true, symbolsGroups: quoteGroups() }, 860, failed);
+  main.innerHTML = head('Stocks', 'Major US, EU and UK companies. Quotes come from TradingView and are delayed.') +
+    `<div class="band"><div class="row" id="markets" style="margin-top:20px">${Object.keys(MARKETS).map(k => `<button value="${k}">${MARKETS[k][0]}</button>`).join('')}</div><p class="soft" id="about"></p></div><div class="band quotes"></div>`;
+  const show = () => {
+    const groups = STOCKS.filter(g => g.region === market), list = groups.flatMap(g => g.stocks), box = $('.quotes');
+    $('#markets').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === market));
+    $('#about').textContent = MARKETS[market][1];
+    box.innerHTML = '<div id="chart"></div><div id="table"></div>';
+    const chart = $('#chart'), failed = () => { if (chart.isConnected) box.innerHTML = `<p>Stock quotes cannot load here. They need a page that can reach TradingView. These links open each quote there:</p>${stockLinks(groups)}`; };
+    widget(chart, 'symbol-overview', { symbols: list.map(s => [s.name, s.symbol + '|12M']), chartOnly: false, chartType: 'area', scaleMode: 'Percentage', changeMode: 'price-and-percent', dateRanges: ['1m|1D', '3m|1D', '12m|1D', '60m|1W', 'all|1M'], lineColor: '#ff4a1c', topColor: 'rgba(255,74,28,.35)', bottomColor: 'rgba(255,74,28,0)', lineWidth: 2, hideDateRanges: false, hideMarketStatus: false, hideSymbolLogo: false }, 540, failed);
+    widget($('#table'), 'market-quotes', { showSymbolLogo: true, symbolsGroups: quoteGroups(groups) }, 120 + 36 * (list.length + groups.length), failed);
+  };
+  $('#markets').onclick = e => { if (e.target.value) { market = e.target.value; show(); } };
+  show();
 }
 
 /* ---- start ---- */
@@ -274,7 +287,7 @@ async function route(first) {
   redraw = [];
   const sec = pages[h] ? h : by[h]?.region || 'home';
   document.querySelectorAll('nav a').forEach(a => a.hash === '#' + sec ? (a.setAttribute('aria-current', 'page'), a.parentNode.scrollTo({ left: a.offsetLeft - a.parentNode.offsetLeft - 40 })) : a.removeAttribute('aria-current'));
-  document.title = (by[h] ? full(by[h]) : pages[h] && h !== 'home' ? { compare: 'Compare', stocks: 'US stocks' }[h] || COUNTRY[h] : '') ? `${by[h] ? full(by[h]) : COUNTRY[h] || { stocks: 'US stocks' }[h] || 'Compare'} | Economic data tracker` : 'Economic data tracker';
+  document.title = (by[h] ? full(by[h]) : pages[h] && h !== 'home' ? { compare: 'Compare', stocks: 'Stocks' }[h] || COUNTRY[h] : '') ? `${by[h] ? full(by[h]) : COUNTRY[h] || { stocks: 'Stocks' }[h] || 'Compare'} | Economic data tracker` : 'Economic data tracker';
   try { await (by[h] ? series(h) : (pages[h] || pages.home)()); }
   catch (e) { console.error(e); main.insertAdjacentHTML('afterbegin', '<p class="band wait">The history for this page did not load. Reload to try again.</p>'); }
   if (first !== true) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
