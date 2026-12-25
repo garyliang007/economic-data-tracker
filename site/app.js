@@ -262,7 +262,7 @@ const quoteGroups = groups => groups.map(g => ({ name: g.group, symbols: g.stock
 const MARKETS = {
   us: ['United States', 'Large technology companies, the major banks and industrial companies, in US dollars. Anthropic has traded only since November 2026, so its longer periods are short.'],
   eu: ['European Union', 'Prices from each company\'s home exchange, in euros. Novo Nordisk is in Danish kroner.'],
-  uk: ['United Kingdom', 'Prices in pence from Turquoise, a second London trading venue, because the London Stock Exchange\\'s own quotes are not in the free service used here. They can differ slightly from the main exchange.'],
+  uk: ['United Kingdom', 'Prices in pence from Turquoise, a second London trading venue, because the London Stock Exchange\'s own quotes are not in the free service used here. They can differ slightly from the main exchange.'],
 };
 let market = 'us';
 function stocks() {
