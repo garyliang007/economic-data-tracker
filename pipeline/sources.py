@@ -8,11 +8,12 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from functools import lru_cache
 
 UA = "Mozilla/5.0 (compatible; economic-data-tracker/1.0)"
 MONTHS = {m: i + 1 for i, m in enumerate("JAN FEB MAR APR MAY JUN JUL AUG SEP OCT NOV DEC".split())}
+PUBLISHED = {}  # code -> date the publisher says its data came out, where it says so
 _locks = {h: threading.Semaphore(n) for h, n in
           {"fred.stlouisfed.org": 3, "www.ons.gov.uk": 2, "ec.europa.eu": 4, "data.stats.gov.cn": 2}.items()}
 
@@ -129,6 +130,8 @@ def ons(code):
     path, sets = code.rsplit("/", 1)
     j = max((json.loads(get(f"https://www.ons.gov.uk/{path}/{x}/data")) for x in sets.split("|")),
             key=lambda j: j["description"]["releaseDate"])
+    released = j["description"]["releaseDate"]  # midnight UK time, so the evening before in UTC in summer
+    PUBLISHED[code] = (datetime.fromisoformat(released.replace("Z", "+00:00")) + timedelta(hours=2)).date().isoformat()
     out = {}
     for r in j.get("months") or j.get("quarters") or j["years"]:
         d = r["date"].split()  # '2025 AUG', '2025 Q3'

@@ -13,7 +13,7 @@ from datetime import date, datetime, timedelta, timezone
 from pathlib import Path
 
 from catalog import SERIES
-from sources import FETCH, link
+from sources import FETCH, PUBLISHED, link
 
 OUT = Path(__file__).resolve().parent.parent / "site" / "data"
 REGIONS = ("commodities", "us", "eu", "uk", "cn")
@@ -59,16 +59,37 @@ def summarise(s, pts):
     prev = pts[-2] if len(pts) > 1 else (None, None)
     if s["id"].endswith(("policy", "mro")):  # previous level, not yesterday's identical one
         prev = next((p for p in reversed(pts) if p[1] != v), prev)
+    since = d
+    for p in reversed(pts):
+        if p[1] != v:
+            break
+        since = p[0]
     recent = pts[-30:] if s["freq"] != "D" else pts[-250::8] + [pts[-1]]
     hi, lo = max(pts, key=lambda p: p[1]), min(pts, key=lambda p: p[1])
     rec = {k: s[k] for k in ("id", "name", "region", "group", "source", "unit", "freq", "dec", "kind", "note")}
     rec |= dict(area=s.get("area"), link=link(s["source"], s["code"]), date=d, last=v, prev=prev[1], prevDate=prev[0],
-                hi=hi[1], hiDate=hi[0], lo=lo[1], loDate=lo[0], start=pts[0][0], spark=[p[1] for p in recent])
+                since=since, hi=hi[1], hiDate=hi[0], lo=lo[1], loDate=lo[0], start=pts[0][0], spark=[p[1] for p in recent])
     if s["kind"] == "price":
         for key, months in (("m1", 1), ("y1", 12)):
             base = near(pts, back(d, months))
             rec[key] = round((v / base - 1) * 100, 2) if base and base > 0 and v > 0 else None
     return rec
+
+
+def published(s, rec, was, first):
+    """The day the latest figure came out: from the publisher, or the day this job first saw it."""
+    if s["id"].endswith(("policy", "mro")):
+        return rec["since"]
+    if s["freq"] == "D":
+        return None
+    if s["source"] == "ons":
+        return PUBLISHED[s["code"]]
+    if was and was.get("published") and (was["date"], was["last"]) == (rec["date"], rec["last"]):
+        return was["published"]
+    if was and (was["date"], was["last"]) != (rec["date"], rec["last"]):
+        return date.today().isoformat()
+    known = first.get(s["id"])
+    return known[1] if known and known[0] == rec["date"] else None
 
 
 def load(name, default):
@@ -93,6 +114,7 @@ def main(only):
         except Exception as e:  # one bad source must not stop the rest
             return s, None, f"{type(e).__name__}: {e}"
 
+    first = json.loads((Path(__file__).parent / "first_published.json").read_text())
     failed = []
     with ThreadPoolExecutor(12) as pool:
         for s, pts, err in pool.map(fetch, todo):
@@ -102,7 +124,9 @@ def main(only):
                 if s["id"] in old:
                     old[s["id"]]["stale"] = True
                 continue
-            old[s["id"]] = summarise(s, pts) | {"fetched": now}
+            rec = summarise(s, pts)
+            rec["published"] = published(s, rec, old.get(s["id"]), first)
+            old[s["id"]] = rec | {"fetched": now}
             hist[s["id"]] = dict(id=s["id"], d=[p[0] for p in pts], v=[p[1] for p in pts])
 
     ids = [s["id"] for s in SERIES if s["id"] in old]

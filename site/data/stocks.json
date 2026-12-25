@@ -1,0 +1,5 @@
+[
+{"group":"Technology","stocks":[{"name":"Apple","symbol":"NASDAQ:AAPL"},{"name":"Microsoft","symbol":"NASDAQ:MSFT"},{"name":"Nvidia","symbol":"NASDAQ:NVDA"},{"name":"Alphabet","symbol":"NASDAQ:GOOGL"},{"name":"Amazon","symbol":"NASDAQ:AMZN"},{"name":"Meta","symbol":"NASDAQ:META"},{"name":"Tesla","symbol":"NASDAQ:TSLA"},{"name":"Broadcom","symbol":"NASDAQ:AVGO"},{"name":"Anthropic","symbol":"NASDAQ:ANT"}]},
+{"group":"Banks","stocks":[{"name":"JPMorgan Chase","symbol":"NYSE:JPM"},{"name":"Goldman Sachs","symbol":"NYSE:GS"},{"name":"Morgan Stanley","symbol":"NYSE:MS"},{"name":"Bank of America","symbol":"NYSE:BAC"},{"name":"Citigroup","symbol":"NYSE:C"},{"name":"Wells Fargo","symbol":"NYSE:WFC"}]},
+{"group":"Industry","stocks":[{"name":"GE Aerospace","symbol":"NYSE:GE"}]}
+]

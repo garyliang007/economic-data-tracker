@@ -26,11 +26,11 @@ button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var
 /* hero */
 .hero{position:relative;height:clamp(440px,58vh,600px);overflow:hidden;border-bottom:1px solid var(--line)}
 .hero .text{position:relative;z-index:1;padding-top:28px;pointer-events:none}.hero .text button{pointer-events:auto}
-.hero h1{max-width:19ch;margin:20px 0 6px}
+.hero h1{max-width:26ch;margin:20px 0 6px}
 .hero .plot{position:absolute;inset:0}
 /* sections */
 section{padding-block:40px 8px}
-section>h2{margin-bottom:12px}
+section h2{margin-bottom:12px}.after{margin-top:40px}
 .two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 48px}
 table{border-collapse:collapse;width:100%;font-size:15px}
 th,td{padding:9px 10px;text-align:right;border-bottom:1px solid var(--line);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -43,6 +43,7 @@ td small{display:block;color:var(--soft);font-size:13px;font-weight:400}
 .up{color:var(--up)}.down{color:var(--down)}
 .spark{display:block;width:96px;height:28px;margin-left:auto}
 .matrix td{font-size:18px;font-weight:600}
+.day{text-align:left;padding-left:0;color:var(--soft)}thead th:first-child{text-align:left;padding-left:0}
 /* stocks */
 .quotes{display:grid;grid-template-columns:minmax(0,1fr);gap:24px;margin-top:24px}
 .tradingview-widget-container iframe{color-scheme:light}

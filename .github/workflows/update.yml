@@ -1,6 +1,7 @@
 name: Update data and publish
 on:
   schedule:
+    - cron: "15 7 * * 6"            # Friday's closing share prices
     - cron: "15 7,13,18 * * 1-5"   # after the UK/EU morning, US morning and US afternoon releases (UTC)
   workflow_dispatch:
   push:
@@ -23,6 +24,9 @@ jobs:
           python-version: "3.13"
       - run: pip install -r pipeline/requirements.txt
       - run: python pipeline/build.py
+      - run: python pipeline/moves.py
+        env:
+          ALPHAVANTAGE_KEY: ${{ secrets.ALPHAVANTAGE_KEY }}
       - name: Save the new figures
         run: |
           git config user.name "github-actions[bot]"

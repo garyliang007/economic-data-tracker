@@ -45,7 +45,7 @@ function chart(box, lines, opt = {}) {
   const fmt = opt.fmt || ((l, v) => val(l.s, v));
   const draw = () => {
     const W = box.clientWidth, H = box.clientHeight; if (!W || !H) return;
-    const solid = opt.solid, m = solid ? { l: 0, r: 0, t: H * (W < 600 ? .56 : .42), b: 0 } : { l: 52, r: 12, t: 12, b: 28 };
+    const solid = opt.solid, m = solid ? { l: 0, r: 0, t: Math.min(opt.top() + 14, H * .75), b: 0 } : { l: 52, r: 12, t: 12, b: 28 };
     const every = lines.flatMap(l => l.pts), vs = every.map(p => p.v);
     let t0 = Math.min(...lines.map(l => l.pts[0].t)), t1 = Math.max(...lines.map(l => l.pts.at(-1).t));
     let lo = vs.reduce((a, b) => Math.min(a, b)), hi = vs.reduce((a, b) => Math.max(a, b));
@@ -75,7 +75,7 @@ function chart(box, lines, opt = {}) {
     if (at != null) {
       const near = lines.map(l => nearest(l.pts, at)), t = near.reduce((a, p) => Math.abs(p.t - at) < Math.abs(a - at) ? p.t : a, near[0].t), X = x(t);
       const shown = lines.map((l, i) => [l, near[i]]).filter(([l, p]) => Math.abs(p.t - t) < 1.1e10);
-      g += `<line x1="${X}" x2="${X}" y1="${solid ? H * .5 : m.t}" y2="${H - m.b}" stroke="var(--ink)"/>` + shown.map(([l, p]) => `<circle cx="${x(p.t)}" cy="${y(p.v)}" r="5" fill="${solid ? 'var(--ink)' : l.color}" stroke="var(--bg)" stroke-width="2"/>`).join('');
+      g += `<line x1="${X}" x2="${X}" y1="${m.t}" y2="${H - m.b}" stroke="var(--ink)"/>` + shown.map(([l, p]) => `<circle cx="${x(p.t)}" cy="${y(p.v)}" r="5" fill="${solid ? 'var(--ink)' : l.color}" stroke="var(--bg)" stroke-width="2"/>`).join('');
       tip = `<div class="tip" style="${X > W / 2 ? `right:${W - X + 10}px` : `left:${X + 10}px`};top:${solid ? H - 46 : 8}px">${shown.map(([l, p]) => `<div>${lines.length > 1 ? `<i class="key" style="background:${l.color}"></i>` : ''}<b>${esc(fmt(l, p.v))}</b>${lines.length > 1 ? `<span>${esc(l.label || full(l.s))}</span>` : ''}<span class="soft">${when(p.d, l.s.freq)}</span></div>`).join('')}</div>`;
     }
     box.innerHTML = `<svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>${tip}`;
@@ -105,31 +105,51 @@ const matrix = (rows, cols, find) => `<div class="scroll"><table class="matrix">
 const groups = list => [...new Set(list.map(s => s.group))].map(g => [g, list.filter(s => s.group === g)]);
 
 /* ---- pages ---- */
-const HERO = [['brent', 'Brent oil', 'Brent crude'], ['gold', 'Gold', 'Gold'], ['us-cpi', 'US inflation', 'US inflation'], ['ea-cpi', 'Euro area inflation', 'Euro area inflation'], ['uk-cpi', 'UK inflation', 'UK inflation']];
-let hero = 'us-cpi';
+/* The lead story is the newest of these; the buttons offer the five newest. */
+const LEADS = { 'us-gdp-qoq': 'Annualised US GDP growth', 'us-cpi': 'US inflation', 'us-core-pce': 'US core PCE inflation', 'us-unemp': 'US unemployment', 'us-policy': 'The top of the Fed\'s target range', 'ea-gdp-qoq': 'Euro area GDP growth', 'ea-cpi': 'Euro area inflation', 'ea-unemp': 'Euro area unemployment', 'ea-policy': 'The ECB deposit rate', 'uk-gdp-qoq': 'UK GDP growth', 'uk-cpi': 'UK inflation', 'uk-unemp': 'UK unemployment', 'uk-policy': 'Bank Rate', 'cn-gdp-yoy': 'China\'s annual GDP growth', 'cn-cpi': 'China\'s inflation', 'cn-unemp': 'China\'s urban unemployment', 'cn-pmi': 'China\'s manufacturing PMI' };
+let hero;
 const finding = (s, name) => {
-  if (s.kind === 'price') { const m = s.m1, u = s.unit.replace('USD/', ''); return `${name} is at $${fix(s.last, s.dec)} a ${u}${m == null ? '' : Math.abs(m) < .05 ? ', flat over the month' : `, ${m > 0 ? 'up' : 'down'} ${fix(Math.abs(m), 1)}% in a month`}`; }
-  const a = val(s), b = val(s, s.prev);
-  return `${name} was ${a} in ${when(s.date, s.freq)}, ${a === b ? 'unchanged' : (s.last > s.prev ? 'up' : 'down') + ' from ' + b}`;
+  const a = val(s), b = val(s, s.prev), rate = /policy/.test(s.id);
+  return rate ? `${name} is ${a}, ${s.last > s.prev ? 'up' : 'down'} from ${b}` : `${name} was ${a} in ${when(s.date, s.freq)}, ${a === b ? 'unchanged' : (s.last > s.prev ? 'up' : 'down') + ' from ' + b}`;
 };
+const heroYears = id => /gdp/.test(id) ? 5 : 10; // ten years of growth rates would show only the 2020 collapse
 async function drawHero() {
-  const [id, , name] = HERO.find(h => h[0] === hero), s = by[id], root = $('.hero');
+  const id = hero, name = LEADS[id], s = by[id], root = $('.hero');
   root.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.value === hero));
   $('h1', root).textContent = finding(s, name);
-  $('p', root).textContent = `Last ten years. ${SOURCE[s.source]}${s.freq === 'M' && s.kind ? ', monthly average' : ''}, ${when(s.date, s.freq)}.${s.kind ? '' : ` Previous figure: ${when(s.prevDate, s.freq)}.`}`;
-  const pts = since(await history(id), 10);
-  if (hero === id && root.isConnected) { redraw = []; chart($('.plot', root), [{ s, pts, color: 'var(--hot)' }], { solid: true, zone: root }); }
+  $('p', root).textContent = `${/policy/.test(id) ? 'In force since' : 'Published'} ${when(s.published, 'D')}. Source: ${SOURCE[s.source]}. The chart shows ${heroYears(id)} years.${/policy/.test(id) ? '' : ` Previous figure: ${when(s.prevDate, s.freq)}.`}`;
+  const pts = since(await history(id), heroYears(id));
+  if (hero === id && root.isConnected) { redraw = []; chart($('.plot', root), [{ s, pts, color: 'var(--hot)' }], { solid: true, zone: root, top: () => $('p', root).offsetTop + $('p', root).offsetHeight + $('.text', root).offsetTop }); }
+}
+const RANK = 'policy gdp-qoq gdp-yoy cpi core-cpi core-pce pce payrolls unemp wages pmi retail indpro ppi investment claims trade exports services sentiment starts newhomes durables jolts borrowing esi consumer m2 m3 debt budget'.split(' ');
+const tail = s => s.id.slice(s.id.indexOf('-') + 1);
+const BUTTON = s => LEADS[s.id].replace(/^The top of the Fed's target range$/, 'Fed rate').replace(/^The ECB deposit rate$/, 'ECB rate').replace('Annualised ', '').replace("China's", 'China').replace('manufacturing ', '');
+const releases = list => `<table><thead><tr><th>Published</th><th class="name">Indicator</th><th>Latest</th><th>Previous</th></tr></thead><tbody>${list.map((s, i) => `<tr><td class="day">${i && list[i - 1].published === s.published ? '' : when(s.published, 'D').slice(0, -5)}</td><td class="name">${link(s, full(s))}<small>${/policy/.test(s.id) ? 'rate change' : when(s.date, s.freq)}${unit(s) ? ', ' + esc(unit(s)) : ''}</small></td><td><b>${val(s)}</b></td><td>${val(s, s.prev)}</td></tr>`).join('')}</tbody></table>`;
+/* Flagged shares from pipeline/moves.py; TradingView's table of every share until that has run. */
+function shareMoves(box) {
+  const m = MOVES, cell = (x, k) => `<td>${x[k] == null ? '–' : x.hit.includes(k) ? `<b>${pct(x[k])}</b>` : `<span class="soft">${x[k] > 0 ? '+' : ''}${fix(x[k], 1)}%</span>`}</td>`;
+  if (!m.asOf) return widget(box, 'market-quotes', { showSymbolLogo: true, symbolsGroups: quoteGroups() }, 860, () => { box.innerHTML = `<h2>US share prices</h2><p>Quotes cannot load here. These links open them on TradingView:</p>${stockLinks()}`; });
+  $('h2', box).insertAdjacentHTML('afterend', (m.moves.length ? `<table><thead><tr><th class="name">Share</th><th>Day</th><th>Week</th><th>Month</th></tr></thead><tbody>${m.moves.map(x => `<tr><td class="name"><a href="${symbolPage(x.symbol)}">${esc(x.name)}</a></td>${cell(x, 'day')}${cell(x, 'week')}${cell(x, 'month')}</tr>`).join('')}</tbody></table>` : `<p>None of the ${m.count} shares followed here moved that much.</p>`) +
+    `<p class="soft small">Shares that moved at least ${m.limits.day}% in a day, ${m.limits.week}% in a week or ${m.limits.month}% in a month, up or down, at the close on ${when(m.asOf, 'D')}. The moves that meet the rule are in bold. ${m.missed.length ? `No figures for ${esc(m.missed.join(', '))}. ` : ''}Prices: Alpha Vantage. <a href="#stocks">All ${m.count + m.missed.length} shares</a></p>`);
 }
 const KEY = [['gdp-qoq', 'GDP growth, latest quarter'], ['cpi', 'Inflation'], ['core-cpi', 'Core inflation'], ['unemp', 'Unemployment'], ['policy', 'Central bank rate'], ['10y', '10-year government yield'], ['debt', 'Government debt to GDP']];
 const PLACES = [['us', 'US'], ['ea', 'Euro area'], ['uk', 'UK'], ['de', 'Germany'], ['fr', 'France'], ['it', 'Italy'], ['es', 'Spain'], ['cn', 'China']];
 const pages = {
   home() {
-    const newest = r => all.filter(s => s.freq === 'M' && (r === 'ea' ? s.id.startsWith('ea-') : s.region === r) && s.region !== 'commodities').sort((a, b) => b.date.localeCompare(a.date)).slice(0, 3);
-    const comm = all.filter(s => s.region === 'commodities' && s.m1 != null).sort((a, b) => Math.abs(b.m1) - Math.abs(a.m1)).slice(0, 8), news = ['us', 'ea', 'uk', 'cn'].flatMap(newest);
-    main.innerHTML = `<div class="hero"><div class="plot"></div><div class="text band"><div class="row">${HERO.filter(h => by[h[0]]).map(h => `<button value="${h[0]}">${h[1]}</button>`).join('')}</div><h1></h1><p class="soft"></p></div></div>
-    <section class="band"><h2>Major economies side by side</h2>${matrix(KEY, PLACES, (c, k) => k === 'policy' && /^(de|fr|it|es)$/.test(c) ? 'ea-policy' : `${c}-${k}`)}<p class="soft small">US GDP growth is an annualised quarterly rate; the others are not annualised. Germany, France, Italy and Spain share the ECB rate. China\'s unemployment rate is urban only.</p></section>
-    <div class="band two"><section><h2>Biggest commodity moves</h2>${table(comm, true)}<p><a href="#commodities">All commodities</a></p></section><section><h2>Newest monthly data</h2>${table(news, false, full)}</section></div>`;
+    const comm = all.filter(s => s.region === 'commodities' && s.m1 != null).sort((a, b) => Math.abs(b.m1) - Math.abs(a.m1)).slice(0, 8);
+    const newest = (a, b) => b.published.localeCompare(a.published), leads = all.filter(s => LEADS[s.id] && s.published).sort(newest).slice(0, 5);
+    const commodities = `<h2>Biggest commodity moves</h2>${table(comm, true)}<p><a href="#commodities">All commodities</a></p>`;
+    if (!leads.some(s => s.id === hero)) hero = leads[0].id;
+    const seen = {}, news = all.filter(s => s.published && RANK.includes(tail(s)) && !/^(de|fr|it|es|eu27)-/.test(s.id))
+      .sort((a, b) => newest(a, b) || RANK.indexOf(tail(a)) - RANK.indexOf(tail(b)))
+      .filter(s => { const k = s.id.split('-')[0] + s.published; return (seen[k] = (seen[k] || 0) + 1) <= 4; }).slice(0, 12);
+    main.innerHTML = `<div class="hero"><div class="plot"></div><div class="text band"><div class="row">${leads.map(s => `<button value="${s.id}">${esc(BUTTON(s))}</button>`).join('')}</div><h1></h1><p class="soft"></p></div></div>
+    <div class="band two"><section><h2>Latest releases</h2>${releases(news)}</section><section id="moves"><h2>${MOVES.asOf ? 'Unusual share price moves' : 'US share prices'}</h2></section></div>
+    <section class="band"><h2>Major economies side by side</h2>${matrix(KEY, PLACES, (c, k) => k === 'policy' && /^(de|fr|it|es)$/.test(c) ? 'ea-policy' : `${c}-${k}`)}<p class="soft small">US GDP growth is an annualised quarterly rate; the others are not annualised. Germany, France, Italy and Spain share the ECB rate. China's unemployment rate is urban only.</p></section>
+    ${MOVES.asOf ? '' : `<section class="band">${commodities}</section>`}`;
+    if (MOVES.asOf) $('#moves').insertAdjacentHTML('beforeend', `<div class="after">${commodities}</div>`);
     $('.hero').addEventListener('click', e => { if (e.target.value) { hero = e.target.value; drawHero(); } });
+    shareMoves($('#moves'));
     return drawHero();
   },
   commodities() { region('commodities', 'Commodities', 'US oil and fuel prices are daily spot prices. The rest are World Bank monthly averages.', true); },
@@ -217,10 +237,7 @@ async function compare() {
 }
 
 /* ---- US stocks: TradingView's free widgets, because share prices may not be republished from other free sources ---- */
-const STOCKS = [
-  ['Technology', [['Apple', 'NASDAQ:AAPL'], ['Microsoft', 'NASDAQ:MSFT'], ['Nvidia', 'NASDAQ:NVDA'], ['Alphabet', 'NASDAQ:GOOGL'], ['Amazon', 'NASDAQ:AMZN'], ['Meta', 'NASDAQ:META'], ['Tesla', 'NASDAQ:TSLA'], ['Broadcom', 'NASDAQ:AVGO'], ['Anthropic', 'NASDAQ:ANT']]],
-  ['Banks', [['JPMorgan Chase', 'NYSE:JPM'], ['Goldman Sachs', 'NYSE:GS'], ['Morgan Stanley', 'NYSE:MS'], ['Bank of America', 'NYSE:BAC'], ['Citigroup', 'NYSE:C'], ['Wells Fargo', 'NYSE:WFC']]],
-  ['Industry', [['GE Aerospace', 'NYSE:GE']]]];
+let STOCKS = [], MOVES = {};
 const tradingView = 'https://www.tradingview.com/';
 const symbolPage = s => `${tradingView}symbols/${s.replace(':', '-')}/`;
 const dark = () => { const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; };
@@ -234,13 +251,15 @@ function widget(box, name, config, height, failed) {
   js.textContent = JSON.stringify({ width: '100%', height: height - 32, locale: 'en', colorTheme: dark() ? 'dark' : 'light', isTransparent: true, ...config });
   wrap.append(inner, by, js); box.append(wrap);
 }
+const stockLinks = () => STOCKS.map(g => `<div><h3>${esc(g.group)}</h3><p>${g.stocks.map(s => `<a href="${symbolPage(s.symbol)}">${esc(s.name)}</a>`).join(', ')}</p></div>`).join('');
+const quoteGroups = () => STOCKS.map(g => ({ name: g.group, symbols: g.stocks.map(s => ({ name: s.symbol, displayName: s.name })) }));
 function stocks() {
-  const list = STOCKS.flatMap(g => g[1]);
+  const list = STOCKS.flatMap(g => g.stocks);
   main.innerHTML = head('US stocks', 'Large technology companies, the major banks and GE. Quotes come from TradingView and are delayed. Anthropic has traded only since November 2026, so its longer periods are short.') +
     '<div class="band quotes"><div id="chart"></div><div id="table"></div></div>';
-  const failed = () => { const box = $('.quotes'); if (box) box.innerHTML = `<p>Stock quotes cannot load here. They need a page that can reach TradingView. These links open each quote there:</p>${STOCKS.map(([g, l]) => `<div><h3>${g}</h3><p>${l.map(([n, s]) => `<a href="${symbolPage(s)}">${esc(n)}</a>`).join(', ')}</p></div>`).join('')}`; };
-  widget($('#chart'), 'symbol-overview', { symbols: list.map(([n, s]) => [n, s + '|12M']), chartOnly: false, chartType: 'area', scaleMode: 'Percentage', changeMode: 'price-and-percent', dateRanges: ['1m|1D', '3m|1D', '12m|1D', '60m|1W', 'all|1M'], lineColor: '#ff4a1c', topColor: 'rgba(255,74,28,.35)', bottomColor: 'rgba(255,74,28,0)', lineWidth: 2, hideDateRanges: false, hideMarketStatus: false, hideSymbolLogo: false }, 540, failed);
-  widget($('#table'), 'market-quotes', { showSymbolLogo: true, symbolsGroups: STOCKS.map(([name, l]) => ({ name, symbols: l.map(([n, s]) => ({ name: s, displayName: n })) })) }, 860, failed);
+  const failed = () => { const box = $('.quotes'); if (box) box.innerHTML = `<p>Stock quotes cannot load here. They need a page that can reach TradingView. These links open each quote there:</p>${stockLinks()}`; };
+  widget($('#chart'), 'symbol-overview', { symbols: list.map(s => [s.name, s.symbol + '|12M']), chartOnly: false, chartType: 'area', scaleMode: 'Percentage', changeMode: 'price-and-percent', dateRanges: ['1m|1D', '3m|1D', '12m|1D', '60m|1W', 'all|1M'], lineColor: '#ff4a1c', topColor: 'rgba(255,74,28,.35)', bottomColor: 'rgba(255,74,28,0)', lineWidth: 2, hideDateRanges: false, hideMarketStatus: false, hideSymbolLogo: false }, 540, failed);
+  widget($('#table'), 'market-quotes', { showSymbolLogo: true, symbolsGroups: quoteGroups() }, 860, failed);
 }
 
 /* ---- start ---- */
@@ -255,7 +274,9 @@ async function route(first) {
   if (first !== true) { scrollTo(0, 0); main.focus({ preventScroll: true }); }
 }
 let timer; const ro = new ResizeObserver(() => { clearTimeout(timer); timer = setTimeout(() => redraw.forEach(f => f()), 60); });
-fetch('data/index.json').then(r => { if (!r.ok) throw Error(r.status); return r.json(); }).then(j => {
+const load = f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw Error(r.status); return r.json(); });
+Promise.all([load('index'), load('stocks'), load('moves').catch(() => ({}))]).then(([j, st, mv]) => {
+  STOCKS = st; MOVES = mv;
   all = j.series; by = Object.fromEntries(all.map(s => [s.id, s]));
   $('#names').innerHTML = all.map(s => `<option value="${esc(full(s))}">`).join('');
   $('#built').textContent = `Last updated ${new Date(j.built).toLocaleString('en-GB', { dateStyle: 'long', timeStyle: 'short' })}, your time.`;
