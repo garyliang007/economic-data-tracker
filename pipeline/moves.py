@@ -23,6 +23,35 @@ FILE = OUT / "moves.json"
 STOCKS = json.loads((OUT / "stocks.json").read_text())  # the page reads the same list
 
 
+def easter(year):
+    a, b, c = year % 19, year // 100, year % 100
+    h = (19 * a + b - b // 4 - (b - (b + 8) // 25 + 1) // 3 + 15) % 30
+    k = (32 + 2 * (b % 4) + 2 * (c // 4) - h - c % 4) % 7
+    m = (a + 11 * h + 22 * k) // 451
+    n = h + k - 7 * m + 114
+    return date(year, n // 31, n % 31 + 1)
+
+
+def market_open(d):
+    """False at weekends and on US market holidays, for which Alpha Vantage repeats the previous close."""
+    def nth(month, weekday, n):
+        first = date(d.year, month, 1)
+        return first + timedelta(days=(weekday - first.weekday()) % 7 + 7 * (n - 1))
+
+    def observed(month, day):
+        h = date(d.year, month, day)
+        return h + timedelta(days={5: -1, 6: 1}.get(h.weekday(), 0))
+
+    new_year = date(d.year, 1, 1)
+    memorial = date(d.year, 5, 31)
+    holidays = {
+        new_year + timedelta(days=new_year.weekday() == 6),  # not moved when it falls on a Saturday
+        nth(1, 0, 3), nth(2, 0, 3), easter(d.year) - timedelta(days=2),
+        memorial - timedelta(days=memorial.weekday()),
+        observed(6, 19), observed(7, 4), nth(9, 0, 1), nth(11, 3, 4), observed(12, 25)}
+    return d.weekday() < 5 and d not in holidays
+
+
 def closes(symbol, key):
     url = ("https://www.alphavantage.co/query?function=TIME_SERIES_DAILY&outputsize=compact"
            f"&symbol={symbol}&apikey={key}")
@@ -33,7 +62,7 @@ def closes(symbol, key):
         j = json.loads(get(url))
         days = j.get("Time Series (Daily)")
         if days:
-            return sorted((d, float(v["4. close"])) for d, v in days.items())
+            return sorted((d, float(v["4. close"])) for d, v in days.items() if market_open(date.fromisoformat(d)))
         if closes.used + closes.left >= DAILY:
             break  # a second try would cost another share its request
         time.sleep(wait)
