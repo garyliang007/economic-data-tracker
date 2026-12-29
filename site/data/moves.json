@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-24",
- "checked": "2026-12-28",
+ "asOf": "2026-12-28",
+ "checked": "2026-12-29",
  "limits": {
   "day": 3,
   "week": 6,
@@ -12,114 +12,57 @@
   {
    "name": "Anthropic",
    "symbol": "NASDAQ:ANT",
-   "date": "2026-12-24",
+   "date": "2026-12-28",
    "hit": [
-    "week",
     "month"
    ],
-   "day": 2.71,
-   "week": 14.22,
-   "month": 91.75
+   "day": -1.84,
+   "week": 3.81,
+   "month": 67.78
   },
   {
    "name": "Broadcom",
    "symbol": "NASDAQ:AVGO",
-   "date": "2026-12-24",
+   "date": "2026-12-28",
    "hit": [
     "month"
    ],
-   "day": -0.32,
-   "week": 2.4,
-   "month": 32.32
+   "day": 1.44,
+   "week": 1.08,
+   "month": 29.38
   },
   {
    "name": "Meta",
    "symbol": "NASDAQ:META",
-   "date": "2026-12-24",
+   "date": "2026-12-28",
    "hit": [
     "month"
    ],
-   "day": 0.91,
-   "week": 4.7,
-   "month": 24.93
-  },
-  {
-   "name": "GE Aerospace",
-   "symbol": "NYSE:GE",
-   "date": "2026-12-24",
-   "hit": [
-    "week",
-    "month"
-   ],
-   "day": 1.14,
-   "week": 8.52,
-   "month": 13.23
+   "day": -1.06,
+   "week": 0.92,
+   "month": 15.92
   },
   {
    "name": "GE Vernova",
    "symbol": "NYSE:GEV",
-   "date": "2026-12-24",
+   "date": "2026-12-28",
    "hit": [
     "month"
    ],
-   "day": -0.13,
-   "week": 1.06,
-   "month": 12.92
+   "day": 0.29,
+   "week": -0.74,
+   "month": 10.99
   },
   {
-   "name": "RTX",
-   "symbol": "NYSE:RTX",
-   "date": "2026-12-24",
+   "name": "GE Aerospace",
+   "symbol": "NYSE:GE",
+   "date": "2026-12-28",
    "hit": [
-    "week"
+    "month"
    ],
-   "day": 0.95,
-   "week": 7.52,
-   "month": 8.22
-  },
-  {
-   "name": "Lockheed Martin",
-   "symbol": "NYSE:LMT",
-   "date": "2026-12-24",
-   "hit": [
-    "week"
-   ],
-   "day": 0.68,
-   "week": 7.23,
-   "month": 6.5
-  },
-  {
-   "name": "Boeing",
-   "symbol": "NYSE:BA",
-   "date": "2026-12-24",
-   "hit": [
-    "week"
-   ],
-   "day": 0.64,
-   "week": 6.58,
-   "month": -0.84
-  },
-  {
-   "name": "Microsoft",
-   "symbol": "NASDAQ:MSFT",
-   "date": "2026-12-24",
-   "hit": [
-    "week"
-   ],
-   "day": 1.4,
-   "week": 6.25,
-   "month": -5.95
-  },
-  {
-   "name": "Honeywell Technologies",
-   "symbol": "NASDAQ:HON",
-   "date": "2026-12-24",
-   "hit": [
-    "week"
-   ],
-   "day": 1.15,
-   "week": 6.05,
-   "month": 4.3
+   "day": -0.25,
+   "week": 2.87,
+   "month": 10.89
   }
  ]
 }
