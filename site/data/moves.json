@@ -1,6 +1,6 @@
 {
- "asOf": "2026-12-29",
- "checked": "2026-12-30",
+ "asOf": "2026-12-30",
+ "checked": "2026-12-31",
  "limits": {
   "day": 3,
   "week": 6,
@@ -12,47 +12,46 @@
   {
    "name": "Anthropic",
    "symbol": "NASDAQ:ANT",
-   "date": "2026-12-29",
+   "date": "2026-12-30",
    "hit": [
-    "week",
     "month"
    ],
-   "day": -2.48,
-   "week": 9.06,
-   "month": 63.63
+   "day": 2.02,
+   "week": 0.3,
+   "month": 44.08
   },
   {
    "name": "Broadcom",
    "symbol": "NASDAQ:AVGO",
-   "date": "2026-12-29",
+   "date": "2026-12-30",
    "hit": [
     "month"
    ],
-   "day": -1.52,
-   "week": 2.32,
-   "month": 27.42
+   "day": -1.08,
+   "week": -1.49,
+   "month": 21.4
   },
   {
    "name": "Meta",
    "symbol": "NASDAQ:META",
-   "date": "2026-12-29",
+   "date": "2026-12-30",
    "hit": [
     "month"
    ],
-   "day": -0.97,
-   "week": -1.36,
-   "month": 14.8
+   "day": -2.34,
+   "week": -3.43,
+   "month": 11.32
   },
   {
-   "name": "GE Vernova",
-   "symbol": "NYSE:GEV",
-   "date": "2026-12-29",
+   "name": "Nvidia",
+   "symbol": "NASDAQ:NVDA",
+   "date": "2026-12-30",
    "hit": [
     "month"
    ],
-   "day": -0.83,
-   "week": 1.26,
-   "month": 10.06
+   "day": -2.46,
+   "week": -2.94,
+   "month": -10.41
   }
  ]
 }
