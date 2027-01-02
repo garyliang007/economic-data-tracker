@@ -1,13 +1,26 @@
 {
  "asOf": "2026-12-31",
- "checked": "2027-01-01",
+ "checked": "2027-01-02",
  "limits": {
   "day": 3,
   "week": 6,
   "month": 10
  },
- "count": 24,
- "missed": [],
+ "count": 12,
+ "missed": [
+  "Bank of America",
+  "Citigroup",
+  "Wells Fargo",
+  "GE Aerospace",
+  "GE Vernova",
+  "Caterpillar",
+  "Boeing",
+  "Honeywell Technologies",
+  "Deere",
+  "Lockheed Martin",
+  "RTX",
+  "Union Pacific"
+ ],
  "moves": [
   {
    "name": "Anthropic",
